@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌸 Bloom — Task & Project Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F3FF; --card:#FFFFFF; --border:#ECE4FB;
+    --ink:#4A3F66; --ink-mid:#8076A3; --ink-light:#BBB2D6;
+    --lavender:#9B8AC4; --lavender-dark:#6B5B95; --lavender-bg:#EDE7FA;
+    --peach:#FF9B7B; --peach-dark:#D9694A; --peach-bg:#FFE8DD;
+    --mint:#5FC9A3; --mint-dark:#2E8A66; --mint-bg:#E3F6EC;
+    --amber:#FFC95C; --amber-dark:#A8761E; --amber-bg:#FFF3DC;
+    --coral:#FF7A7A; --coral-dark:#C94F4F; --coral-bg:#FFE3E3;
+    --radius-sm:12px; --radius-md:18px; --radius-lg:26px;
+    --shadow: 0 4px 18px rgba(107,91,149,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); min-height:100vh;
+    font-family:'Nunito', sans-serif; position:relative; overflow-x:hidden;
+  }
+  .blob{ position:fixed; border-radius:50%; filter:blur(50px); opacity:.45; z-index:0; pointer-events:none; }
+  .blob1{ width:420px; height:420px; background:var(--lavender); top:-160px; right:-140px; }
+  .blob2{ width:380px; height:380px; background:var(--peach); bottom:-180px; left:-160px; }
+  .blob3{ width:260px; height:260px; background:var(--mint); top:40%; right:-120px; }
+
+  h1,h2,h3,.display{ font-family:'Baloo 2', sans-serif; }
+  .wrap{ max-width:1080px; margin:0 auto; padding:22px 20px 60px; position:relative; z-index:1; }
+
+  header.app{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--card); border:1px solid var(--border);
+    border-radius:var(--radius-lg); padding:16px 24px; margin-bottom:16px;
+    box-shadow:var(--shadow); flex-wrap:wrap; gap:14px;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand .mark{ font-size:30px; }
+  .brand .name{ font-family:'Baloo 2', sans-serif; font-weight:700; font-size:21px; color:var(--lavender-dark); line-height:1.1; }
+  .brand .tag{ font-size:11.5px; color:var(--ink-light); margin-top:1px; }
+
+  nav.tabs{ display:flex; gap:6px; flex-wrap:wrap; }
+  nav.tabs button{
+    font-family:'Nunito', sans-serif; font-weight:700; font-size:13.5px;
+    border:none; background:transparent; color:var(--ink-mid);
+    padding:10px 18px; border-radius:16px; cursor:pointer;
+    display:flex; align-items:center; gap:6px; transition:background .15s, color .15s, transform .1s;
+  }
+  nav.tabs button:hover{ background:var(--lavender-bg); }
+  nav.tabs button.active{ background:var(--lavender); color:#fff; }
+
+  .panel{ display:none; }
+  .panel.active{ display:block; animation:fadeUp .25s ease; }
+  @keyframes fadeUp{ from{ opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:22px 24px; box-shadow:var(--shadow); }
+  .grid{ display:grid; gap:14px; }
+  .grid-4{ grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+  .grid-2{ grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); }
+
+  .stat{ border-radius:var(--radius-md); padding:16px 18px; border:1px solid var(--border); text-align:center; }
+  .stat .lbl{ font-size:11.5px; font-weight:700; color:var(--ink-mid); margin-bottom:6px; }
+  .stat .val{ font-size:25px; font-weight:700; font-family:'Baloo 2', sans-serif; }
+
+  .section-title{ display:flex; align-items:center; gap:8px; font-size:17px; font-weight:700; color:var(--ink); margin:0 0 16px; font-family:'Baloo 2',sans-serif; }
+  .row-between{ display:flex; justify-content:space-between; align-items:center; }
+  .muted{ color:var(--ink-mid); }
+  .small{ font-size:12.5px; }
+
+  .pbar-track{ background:var(--lavender-bg); border-radius:20px; height:14px; overflow:hidden; flex:1; position:relative; }
+  .pbar-fill{ height:100%; border-radius:20px; background:linear-gradient(90deg, var(--mint), var(--lavender)); transition:width .25s ease; }
+
+  .pill{ font-size:11px; font-weight:800; padding:5px 13px; border-radius:20px; display:inline-flex; align-items:center; gap:4px; letter-spacing:.02em; }
+  .pill-tca{ background:var(--lavender-bg); color:var(--lavender-dark); }
+  .pill-be{ background:var(--peach-bg); color:var(--peach-dark); }
+  .status-ontrack{ background:var(--mint-bg); color:var(--mint-dark); }
+  .status-soon{ background:var(--amber-bg); color:var(--amber-dark); }
+  .status-overdue{ background:var(--coral-bg); color:var(--coral-dark); }
+  .status-done{ background:var(--lavender-bg); color:var(--lavender-dark); }
+
+  button.cta{
+    font-family:'Nunito', sans-serif; font-weight:800; font-size:13px; border:none;
+    background:var(--lavender); color:#fff; padding:10px 18px; border-radius:16px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px; transition:transform .1s, background .15s; white-space:nowrap;
+  }
+  button.cta:hover{ background:var(--lavender-dark); }
+  button.cta:active{ transform:scale(.96); }
+  button.cta.ghost{ background:#fff; color:var(--lavender-dark); border:2px solid var(--border); }
+  button.cta.ghost:hover{ background:var(--lavender-bg); }
+  button.cta.peach{ background:var(--peach); } button.cta.peach:hover{ background:var(--peach-dark); }
+  button.cta.mint{ background:var(--mint); } button.cta.mint:hover{ background:var(--mint-dark); }
+
+  button.icon-btn{
+    border:none; background:var(--lavender-bg); color:var(--lavender-dark); width:32px; height:32px;
+    border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;
+  }
+  button.icon-btn:hover{ background:var(--lavender); color:#fff; }
+  button.icon-btn.danger:hover{ background:var(--coral); color:#fff; }
+
+  input, select{
+    font-family:'Nunito', sans-serif; border:2px solid var(--border); background:#FDFCFF;
+    border-radius:14px; padding:10px 13px; font-size:13.5px; color:var(--ink); outline:none;
+  }
+  input:focus, select:focus{ border-color:var(--lavender); }
+  label.f-lbl{ font-size:11.5px; font-weight:800; color:var(--ink-mid); display:block; margin-bottom:5px; text-transform:uppercase; letter-spacing:.03em; }
+
+  .item-row{ padding:14px 0; border-bottom:1px solid var(--border); }
+  .item-row:last-child{ border-bottom:none; }
+
+  .empty{ text-align:center; padding:34px 10px; color:var(--ink-light); font-size:13.5px; }
+  .empty .emo{ font-size:30px; display:block; margin-bottom:8px; }
+  ::-webkit-scrollbar{ height:6px; width:6px; }
+  ::-webkit-scrollbar-thumb{ background:var(--border); border-radius:6px; }
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--lavender-dark); color:#fff; padding:12px 22px; border-radius:30px; font-size:13.5px;
+    font-weight:700; box-shadow:0 6px 20px rgba(0,0,0,.15); opacity:0; transition:all .25s; pointer-events:none; z-index:50; max-width:90vw; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .inline-form{ background:var(--lavender-bg); border-radius:var(--radius-md); padding:18px 20px; margin-bottom:18px; display:none; }
+  .inline-form.show{ display:block; }
+  .form-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:13px; margin-bottom:13px; }
+  .form-grid > div{ display:flex; flex-direction:column; }
+  .form-actions{ display:flex; gap:10px; }
+
+  .proj-card{ background:#fff; border:2px solid var(--border); border-radius:var(--radius-md); padding:18px 20px; transition:border-color .15s; }
+  .proj-card:hover{ border-color:var(--lavender); }
+  .proj-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .proj-name{ font-family:'Baloo 2',sans-serif; font-weight:700; font-size:16px; color:var(--ink); margin:0 0 4px; }
+  .proj-dates{ font-size:11.5px; color:var(--ink-light); }
+  .proj-actions{ display:flex; gap:6px; flex-shrink:0; }
+  .progress-row{ display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .progress-row input[type=range]{ flex:1; -webkit-appearance:none; height:14px; background:transparent; }
+  .progress-row input[type=range]::-webkit-slider-runnable-track{ background:var(--lavender-bg); border-radius:20px; height:14px; }
+  .progress-row input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:var(--lavender); border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.25); margin-top:-4px; cursor:pointer; }
+  .progress-row input[type=range]::-moz-range-track{ background:var(--lavender-bg); border-radius:20px; height:14px; }
+  .progress-row input[type=range]::-moz-range-thumb{ width:22px; height:22px; border-radius:50%; background:var(--lavender); border:3px solid #fff; cursor:pointer; }
+  .progress-pct{ font-weight:800; font-family:'Baloo 2',sans-serif; font-size:14px; width:46px; text-align:right; }
+  .growth-emo{ font-size:18px; }
+
+  .todo-row{ display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+  .todo-row:last-child{ border-bottom:none; }
+  .todo-check{ width:26px; height:26px; border-radius:50%; border:2px solid var(--lavender); background:#fff; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:13px; transition:background .15s; }
+  .todo-check.done{ background:var(--mint); border-color:var(--mint); color:#fff; }
+  .todo-text{ flex:1; font-size:14px; }
+  .todo-text.done{ text-decoration:line-through; color:var(--ink-light); }
+  .todo-due{ font-size:11.5px; color:var(--ink-light); white-space:nowrap; }
+
+  .filter-chip{ font-size:12.5px; font-weight:700; padding:8px 16px; border-radius:14px; border:2px solid var(--border); background:#fff; color:var(--ink-mid); cursor:pointer; }
+  .filter-chip.active{ background:var(--lavender); color:#fff; border-color:var(--lavender); }
+
+  .cal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .cal-nav{ display:flex; gap:8px; align-items:center; }
+  .cal-month-label{ font-family:'Baloo 2',sans-serif; font-weight:700; font-size:18px; min-width:170px; text-align:center; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cal-dow{ text-align:center; font-size:11px; font-weight:800; color:var(--ink-light); padding-bottom:6px; text-transform:uppercase; }
+  .cal-day{ min-height:96px; border-radius:14px; border:2px solid var(--border); background:#fff; padding:6px; cursor:pointer; display:flex; flex-direction:column; gap:2px; position:relative; transition:border-color .15s; overflow:hidden; }
+  .cal-day:hover{ border-color:var(--lavender); }
+  .cal-day.other-month{ opacity:.35; }
+  .cal-day.today{ border-color:var(--lavender); background:var(--lavender-bg); }
+  .cal-day.selected{ border-color:var(--peach); background:var(--peach-bg); }
+  .cal-daynum{ font-size:12.5px; font-weight:700; }
+  .cal-label{ font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .cal-more{ font-size:9px; font-weight:700; color:var(--ink-light); padding:1px 4px; }
+  .cal-detail{ margin-top:18px; }
+</style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<div class="wrap">
+  <header class="app">
+    <div class="brand">
+      <div class="mark" id="brand-mark">🌸</div>
+      <div>
+        <div class="name" id="brand-name">Bloom</div>
+        <div class="tag">your task &amp; project tracker</div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="projects" class="active">📁 Projects</button>
+      <button data-tab="todo">✅ To-Do</button>
+      <button data-tab="calendar">📅 Calendar</button>
+      <button data-tab="settings">⚙️ Settings</button>
+    </nav>
+  </header>
+
+  <!-- PROJECTS -->
+  <section class="panel active" id="panel-projects">
+    <div class="grid grid-4" style="margin-bottom:16px;" id="proj-stats"></div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+        <p class="section-title" style="margin:0;">📁 Your projects</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; gap:6px;" id="proj-filters"></div>
+          <button class="cta" id="toggle-add-project">+ New project</button>
+        </div>
+      </div>
+
+      <div class="inline-form" id="add-project-form">
+        <div class="form-grid">
+          <div style="grid-column:1/-1;"><label class="f-lbl">Project name</label><input id="np-name" placeholder="e.g. Q3 site audit"></div>
+          <div><label class="f-lbl">Company</label>
+            <select id="np-company"><option value="TCA">TCA</option><option value="BE">BE</option></select>
+          </div>
+          <div><label class="f-lbl">Start date</label><input id="np-start" type="date"></div>
+          <div><label class="f-lbl">Due date</label><input id="np-due" type="date"></div>
+          <div><label class="f-lbl">Progress (%)</label><input id="np-progress" type="number" min="0" max="100" value="0"></div>
+        </div>
+        <div class="form-actions">
+          <button class="cta mint" id="save-project"><span id="save-project-label">Add project</span></button>
+          <button class="cta ghost" id="cancel-project">Cancel</button>
+        </div>
+      </div>
+
+      <div class="grid grid-2" id="project-list"></div>
+    </div>
+  </section>
+
+  <!-- TO-DO -->
+  <section class="panel" id="panel-todo">
+    <div class="card">
+      <p class="section-title">✅ To-do list</p>
+      <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <input id="todo-text" placeholder="What needs doing?" style="flex:2; min-width:180px;">
+        <input id="todo-date" type="date" style="flex:1; min-width:140px;">
+        <button class="cta" id="todo-add">+ Add</button>
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:16px;" id="todo-filters"></div>
+      <div id="todo-list"></div>
+    </div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section class="panel" id="panel-calendar">
+    <div class="card">
+      <div class="cal-head">
+        <p class="section-title" style="margin:0;">📅 Schedule</p>
+        <div class="cal-nav">
+          <button class="icon-btn" id="cal-prev">←</button>
+          <span class="cal-month-label" id="cal-month-label"></span>
+          <button class="icon-btn" id="cal-next">→</button>
+          <button class="cta ghost" id="cal-today">Today</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="cal-dow-row"></div>
+      <div class="cal-grid" id="cal-grid" style="margin-top:6px;"></div>
+      <div class="cal-detail card" id="cal-detail" style="margin-top:18px; box-shadow:none; border:2px dashed var(--border);"></div>
+      <div style="margin-top:14px; display:flex; gap:10px;">
+        <input id="note-text" placeholder="Add a note for this day..." style="flex:1;">
+        <button class="cta peach" id="note-add">+ Note</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="panel" id="panel-settings">
+    <div class="card" style="max-width:480px;">
+      <p class="section-title">⚙️ Settings</p>
+
+      <label class="f-lbl">Tracker name</label>
+      <div style="display:flex; gap:10px; margin-bottom:18px;">
+        <input id="set-name" placeholder="e.g. Bloom" style="flex:1;">
+        <button class="cta mint" id="save-name">Save</button>
+      </div>
+
+      <label class="f-lbl">Notifications</label>
+      <p class="small muted" style="margin:0 0 10px;">
+        When notifications are on, Bloom checks for anything due today or overdue every time you open the app and shows you a notification. Since this is a simple installed web app with no server behind it, it can't quietly ping you while the app is fully closed — the check happens right when you open it.
+      </p>
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+        <button class="cta" id="notif-enable">🔔 Enable notifications</button>
+        <span class="small muted" id="notif-status">Checking…</span>
+      </div>
+      <button class="cta ghost" id="notif-test">Send a test notification</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const todayBase = new Date(); todayBase.setHours(0,0,0,0);
+function fmtISO(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function todayISO(){ return fmtISO(todayBase); }
+function parseISO(s){ return new Date(s+'T00:00:00'); }
+function fmtDate(d){ return d.toLocaleDateString('en-US',{ month:'short', day:'numeric' }); }
+function fmtDateFull(d){ return d.toLocaleDateString('en-US',{ month:'short', day:'numeric', year:'numeric' }); }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+function confirmAction(msg){ return window.confirm(msg); }
+
+let projects = [];
+let todos = [];
+let notes = [];
+let settings = { trackerName: 'Bloom' };
+let projSeq = 0, todoSeq = 0, noteSeq = 0;
+
+function growthEmoji(p){
+  if(p>=100) return '🎉';
+  if(p>=75) return '🌸';
+  if(p>=50) return '🌼';
+  if(p>=25) return '🌿';
+  return '🌱';
+}
+function projectStatus(p){
+  if(p.progress>=100) return 'Done';
+  const due = parseISO(p.dueDate);
+  const diff = daysBetween(todayBase, due);
+  if(diff < 0) return 'Overdue';
+  if(diff <= 3) return 'Due soon';
+  return 'On track';
+}
+function statusClass(s){
+  return { 'On track':'status-ontrack', 'Due soon':'status-soon', 'Overdue':'status-overdue', 'Done':'status-done' }[s];
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+document.getElementById('tabs').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-tab]');
+  if(!btn) return;
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  if(btn.dataset.tab==='calendar') renderCalendar();
+});
+
+// ---------- projects ----------
+let projFilter = 'All';
+let editingProjectId = null;
+document.getElementById('toggle-add-project').addEventListener('click', ()=>{
+  editingProjectId = null;
+  document.getElementById('np-name').value='';
+  document.getElementById('np-company').value='TCA';
+  document.getElementById('np-start').value = todayISO();
+  document.getElementById('np-due').value='';
+  document.getElementById('np-progress').value='0';
+  document.getElementById('save-project-label').textContent = 'Add project';
+  document.getElementById('add-project-form').classList.toggle('show');
+});
+document.getElementById('cancel-project').addEventListener('click', ()=>{
+  document.getElementById('add-project-form').classList.remove('show'); editingProjectId=null;
+});
+document.getElementById('save-project').addEventListener('click', ()=>{
+  const name = document.getElementById('np-name').value.trim();
+  const company = document.getElementById('np-company').value;
+  const startDate = document.getElementById('np-start').value;
+  const dueDate = document.getElementById('np-due').value;
+  let progress = Math.max(0, Math.min(100, parseInt(document.getElementById('np-progress').value)||0));
+  if(!name || !startDate || !dueDate){ toast('Fill in name, start date, and due date 🌱'); return; }
+  if(editingProjectId){
+    const p = projects.find(x=>x.id===editingProjectId);
+    Object.assign(p, { name, company, startDate, dueDate, progress });
+    toast('Project updated 🌿');
+  } else {
+    projSeq++;
+    projects.push({ id:'PR'+projSeq, name, company, startDate, dueDate, progress });
+    toast(name + ' planted! 🌱');
+  }
+  editingProjectId = null;
+  document.getElementById('add-project-form').classList.remove('show');
+  renderAll();
+});
+function editProject(id){
+  const p = projects.find(x=>x.id===id); if(!p) return;
+  editingProjectId = id;
+  document.getElementById('np-name').value = p.name;
+  document.getElementById('np-company').value = p.company;
+  document.getElementById('np-start').value = p.startDate;
+  document.getElementById('np-due').value = p.dueDate;
+  document.getElementById('np-progress').value = p.progress;
+  document.getElementById('save-project-label').textContent = 'Update project';
+  document.getElementById('add-project-form').classList.add('show');
+}
+function deleteProject(id){
+  const p = projects.find(x=>x.id===id); if(!p) return;
+  if(!confirmAction(`Delete "${p.name}"?`)) return;
+  projects = projects.filter(x=>x.id!==id);
+  renderAll();
+  toast('Project removed');
+}
+function updateProjectProgress(id, val){
+  const p = projects.find(x=>x.id===id); if(!p) return;
+  p.progress = Math.max(0, Math.min(100, parseInt(val)||0));
+  renderAll();
+}
+function renderProjectFilters(){
+  const wrap = document.getElementById('proj-filters');
+  const opts = ['All','On track','Due soon','Overdue','Done'];
+  wrap.innerHTML = opts.map(o=>`<button class="filter-chip ${o===projFilter?'active':''}" data-f="${o}">${o}</button>`).join('');
+  wrap.querySelectorAll('button').forEach(btn=>btn.addEventListener('click', ()=>{ projFilter = btn.dataset.f; renderProjectFilters(); renderProjects(); }));
+}
+function renderProjectStats(){
+  const total = projects.length;
+  const done = projects.filter(p=>p.progress>=100).length;
+  const overdue = projects.filter(p=>projectStatus(p)==='Overdue').length;
+  const avg = total ? Math.round(projects.reduce((s,p)=>s+p.progress,0)/total) : 0;
+  document.getElementById('proj-stats').innerHTML = `
+    <div class="stat" style="background:var(--lavender-bg);"><div class="lbl">📁 Total projects</div><div class="val" style="color:var(--lavender-dark);">${total}</div></div>
+    <div class="stat" style="background:var(--mint-bg);"><div class="lbl">🌸 In bloom</div><div class="val" style="color:var(--mint-dark);">${total-done}</div></div>
+    <div class="stat" style="background:var(--peach-bg);"><div class="lbl">🎉 Completed</div><div class="val" style="color:var(--peach-dark);">${done}</div></div>
+    <div class="stat" style="background:var(--coral-bg);"><div class="lbl">⏰ Overdue</div><div class="val" style="color:var(--coral-dark);">${overdue}</div></div>`;
+}
+function renderProjects(){
+  renderProjectStats();
+  const filtered = projFilter==='All' ? projects : projects.filter(p=>projectStatus(p)===projFilter);
+  const list = document.getElementById('project-list');
+  list.innerHTML = filtered.length ? filtered.map(p=>{
+    const status = projectStatus(p);
+    const pillClass = p.company==='TCA' ? 'pill-tca' : 'pill-be';
+    return `<div class="proj-card">
+      <div class="proj-head">
+        <div>
+          <p class="proj-name">${growthEmoji(p.progress)} ${p.name}</p>
+          <span class="pill ${pillClass}">${p.company}</span>
+          <span class="pill ${statusClass(status)}">${status}</span>
+          <p class="proj-dates" style="margin-top:6px;">${fmtDate(parseISO(p.startDate))} → ${fmtDate(parseISO(p.dueDate))}</p>
+        </div>
+        <div class="proj-actions">
+          <button class="icon-btn" aria-label="Edit project" onclick="editProject('${p.id}')">✏️</button>
+          <button class="icon-btn danger" aria-label="Delete project" onclick="deleteProject('${p.id}')">🗑️</button>
+        </div>
+      </div>
+      <div class="progress-row">
+        <input type="range" min="0" max="100" value="${p.progress}" oninput="this.nextElementSibling.textContent=this.value+'%'; updateProjectProgress('${p.id}', this.value)">
+        <span class="progress-pct">${p.progress}%</span>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty" style="grid-column:1/-1;"><span class="emo">🌱</span>${projects.length? 'No projects match this filter.' : 'No projects yet — plant your first one above!'}</div>`;
+}
+
+// ---------- to-do ----------
+let todoFilter = 'All';
+document.getElementById('todo-add').addEventListener('click', addTodo);
+document.getElementById('todo-text').addEventListener('keydown', e=>{ if(e.key==='Enter') addTodo(); });
+function addTodo(){
+  const text = document.getElementById('todo-text').value.trim();
+  const due = document.getElementById('todo-date').value;
+  if(!text){ toast('Type a task first 🌸'); return; }
+  todoSeq++;
+  todos.unshift({ id:'TD'+todoSeq, text, dueDate: due||null, done:false });
+  document.getElementById('todo-text').value=''; document.getElementById('todo-date').value='';
+  renderAll();
+  toast('Added to your list ✅');
+}
+function toggleTodo(id){
+  const t = todos.find(x=>x.id===id); if(!t) return;
+  t.done = !t.done;
+  renderAll();
+}
+function deleteTodo(id){
+  todos = todos.filter(x=>x.id!==id);
+  renderAll();
+}
+function renderTodoFilters(){
+  const wrap = document.getElementById('todo-filters');
+  const opts = ['All','Active','Done'];
+  wrap.innerHTML = opts.map(o=>`<button class="filter-chip ${o===todoFilter?'active':''}" data-f="${o}">${o}</button>`).join('');
+  wrap.querySelectorAll('button').forEach(btn=>btn.addEventListener('click', ()=>{ todoFilter = btn.dataset.f; renderTodoFilters(); renderTodos(); }));
+}
+function renderTodos(){
+  const list = document.getElementById('todo-list');
+  let filtered = todos;
+  if(todoFilter==='Active') filtered = todos.filter(t=>!t.done);
+  if(todoFilter==='Done') filtered = todos.filter(t=>t.done);
+  list.innerHTML = filtered.length ? filtered.map(t=>`
+    <div class="todo-row">
+      <button class="todo-check ${t.done?'done':''}" onclick="toggleTodo('${t.id}')">${t.done?'✓':''}</button>
+      <span class="todo-text ${t.done?'done':''}">${t.text}</span>
+      ${t.dueDate?`<span class="todo-due">📅 ${fmtDate(parseISO(t.dueDate))}</span>`:''}
+      <button class="icon-btn danger" aria-label="Delete task" onclick="deleteTodo('${t.id}')">🗑️</button>
+    </div>`).join('') : `<div class="empty"><span class="emo">✅</span>${todos.length? 'Nothing here.' : 'Your list is empty — add a task above!'}</div>`;
+}
+
+// ---------- calendar ----------
+let calMonth = todayBase.getMonth();
+let calYear = todayBase.getFullYear();
+let calSelected = todayISO();
+document.getElementById('cal-prev').addEventListener('click', ()=>{ calMonth--; if(calMonth<0){calMonth=11; calYear--;} renderCalendar(); });
+document.getElementById('cal-next').addEventListener('click', ()=>{ calMonth++; if(calMonth>11){calMonth=0; calYear++;} renderCalendar(); });
+document.getElementById('cal-today').addEventListener('click', ()=>{ calMonth=todayBase.getMonth(); calYear=todayBase.getFullYear(); calSelected=todayISO(); renderCalendar(); });
+function eventsOnDate(iso){
+  const projDue = projects.filter(p=>p.dueDate===iso);
+  const todoDue = todos.filter(t=>t.dueDate===iso);
+  const dayNotes = notes.filter(n=>n.date===iso);
+  return { projDue, todoDue, dayNotes };
+}
+function renderCalendarDetail(iso){
+  const { projDue, todoDue, dayNotes } = eventsOnDate(iso);
+  const d = parseISO(iso);
+  const wrap = document.getElementById('cal-detail');
+  let html = `<p style="font-weight:800; font-family:'Baloo 2',sans-serif; margin:0 0 10px;">${fmtDateFull(d)}</p>`;
+  if(!projDue.length && !todoDue.length && !dayNotes.length){
+    html += `<p class="small muted" style="margin:0;">Nothing here yet. 🌤️</p>`;
+  } else {
+    projDue.forEach(p=>{
+      html += `<div class="item-row row-between"><span>${growthEmoji(p.progress)} <strong>${p.name}</strong> <span class="pill ${p.company==='TCA'?'pill-tca':'pill-be'}">${p.company}</span></span><span class="small muted">${p.progress}%</span></div>`;
+    });
+    todoDue.forEach(t=>{
+      html += `<div class="item-row row-between"><span>${t.done?'✅':'⬜'} ${t.text}</span></div>`;
+    });
+    dayNotes.forEach(n=>{
+      if(editingNoteId===n.id){
+        html += `<div class="item-row">
+          <input id="edit-note-${n.id}" value="${n.text.replace(/"/g,'&quot;')}" style="width:100%; margin-bottom:8px;">
+          <div class="form-actions">
+            <button class="cta mint" onclick="saveNoteEdit('${n.id}')">Save</button>
+            <button class="cta ghost" onclick="editingNoteId=null; renderCalendarDetail('${iso}');">Cancel</button>
+          </div>
+        </div>`;
+      } else {
+        html += `<div class="item-row row-between"><span>📝 ${n.text}</span>
+          <div style="display:flex; gap:6px;">
+            <button class="icon-btn" aria-label="Edit note" onclick="editNote('${n.id}','${iso}')">✏️</button>
+            <button class="icon-btn danger" aria-label="Delete note" onclick="deleteNote('${n.id}','${iso}')">🗑️</button>
+          </div>
+        </div>`;
+      }
+    });
+  }
+  wrap.innerHTML = html;
+}
+let editingNoteId = null;
+document.getElementById('note-add').addEventListener('click', ()=>{
+  const text = document.getElementById('note-text').value.trim();
+  if(!text){ toast('Type a note first 📝'); return; }
+  noteSeq++;
+  notes.push({ id:'NT'+noteSeq, date: calSelected, text });
+  document.getElementById('note-text').value='';
+  renderAll();
+  toast('Note added 📝');
+});
+document.getElementById('note-text').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('note-add').click(); });
+function editNote(id, iso){ editingNoteId = id; renderCalendarDetail(iso); }
+function saveNoteEdit(id){
+  const n = notes.find(x=>x.id===id);
+  const val = document.getElementById('edit-note-'+id).value.trim();
+  if(!val){ toast('Note can\'t be empty 📝'); return; }
+  n.text = val;
+  editingNoteId = null;
+  renderAll();
+  toast('Note updated ✏️');
+}
+function deleteNote(id, iso){
+  if(!confirmAction('Delete this note?')) return;
+  notes = notes.filter(x=>x.id!==id);
+  renderAll();
+}
+function renderCalendar(){
+  const monthStart = new Date(calYear, calMonth, 1);
+  document.getElementById('cal-month-label').textContent = monthStart.toLocaleDateString('en-US',{month:'long', year:'numeric'});
+  const dow = document.getElementById('cal-dow-row');
+  dow.innerHTML = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+
+  const firstWeekday = monthStart.getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const daysInPrevMonth = new Date(calYear, calMonth, 0).getDate();
+
+  let cells = [];
+  for(let i=firstWeekday-1; i>=0; i--){ cells.push({ day: daysInPrevMonth-i, other:true, month:calMonth-1, year:calYear }); }
+  for(let d=1; d<=daysInMonth; d++){ cells.push({ day:d, other:false, month:calMonth, year:calYear }); }
+  while(cells.length % 7 !== 0){ cells.push({ day: cells.length - (firstWeekday+daysInMonth) + 1, other:true, month:calMonth+1, year:calYear }); }
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = cells.map(c=>{
+    let m = c.month, y = c.year;
+    if(m<0){ m=11; y--; } if(m>11){ m=0; y++; }
+    const iso = fmtISO(new Date(y, m, c.day));
+    const { projDue, todoDue, dayNotes } = eventsOnDate(iso);
+    const isToday = iso===todayISO();
+    const isSelected = iso===calSelected;
+    let items = [];
+    projDue.forEach(p=>items.push({ text:`${growthEmoji(p.progress)} ${p.name}`, bg: p.company==='TCA' ? 'var(--lavender-bg)' : 'var(--peach-bg)', fg: p.company==='TCA' ? 'var(--lavender-dark)' : 'var(--peach-dark)' }));
+    todoDue.forEach(t=>items.push({ text:`${t.done?'✅':'⬜'} ${t.text}`, bg:'var(--mint-bg)', fg:'var(--mint-dark)' }));
+    dayNotes.forEach(n=>items.push({ text:`📝 ${n.text}`, bg:'var(--amber-bg)', fg:'var(--amber-dark)' }));
+    const shown = items.slice(0,2);
+    const moreCount = items.length - shown.length;
+    const labelsHtml = shown.map(it=>`<div class="cal-label" style="background:${it.bg}; color:${it.fg};">${it.text}</div>`).join('')
+      + (moreCount>0 ? `<div class="cal-more">+${moreCount} more</div>` : '');
+    return `<div class="cal-day ${c.other?'other-month':''} ${isToday?'today':''} ${isSelected?'selected':''}" data-iso="${iso}">
+      <span class="cal-daynum">${c.day}</span>
+      ${labelsHtml}
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.cal-day').forEach(el=>el.addEventListener('click', ()=>{ calSelected = el.dataset.iso; renderCalendar(); }));
+  renderCalendarDetail(calSelected);
+}
+
+// ---------- settings ----------
+function applyBranding(){
+  document.getElementById('brand-name').textContent = settings.trackerName || 'Bloom';
+  document.title = (settings.trackerName || 'Bloom') + ' — Task & Project Tracker';
+}
+document.getElementById('save-name').addEventListener('click', ()=>{
+  const val = document.getElementById('set-name').value.trim();
+  settings.trackerName = val || 'Bloom';
+  applyBranding();
+  renderAll();
+  toast('Tracker renamed 🌸');
+});
+
+// ---------- notifications ----------
+function updateNotifStatus(){
+  const el = document.getElementById('notif-status');
+  if(!('Notification' in window)){ el.textContent = 'Not supported in this browser'; return; }
+  if(Notification.permission==='granted'){ el.textContent = 'Enabled ✓'; }
+  else if(Notification.permission==='denied'){ el.textContent = 'Blocked — enable it in your browser/site settings'; }
+  else { el.textContent = 'Not enabled yet'; }
+}
+async function showNotif(title, body){
+  if(!('Notification' in window) || Notification.permission!=='granted') return;
+  try{
+    if(navigator.serviceWorker && navigator.serviceWorker.ready){
+      const reg = await navigator.serviceWorker.ready;
+      reg.showNotification(title, { body, icon:'icon-192.png' });
+      return;
+    }
+  } catch(e){}
+  try{ new Notification(title, { body }); } catch(e){}
+}
+document.getElementById('notif-enable').addEventListener('click', async ()=>{
+  if(!('Notification' in window)){ toast('Notifications aren\'t supported in this browser'); return; }
+  const perm = await Notification.requestPermission();
+  updateNotifStatus();
+  if(perm==='granted'){ toast('Notifications enabled 🔔'); checkDueNotifications(); }
+  else { toast('Notifications were not enabled'); }
+});
+document.getElementById('notif-test').addEventListener('click', ()=>{
+  showNotif((settings.trackerName||'Bloom') + ' 🌸', 'This is a test notification — looking good!');
+});
+function checkDueNotifications(){
+  if(!('Notification' in window) || Notification.permission!=='granted') return;
+  const dueProjects = projects.filter(p=>{
+    const s = projectStatus(p);
+    return s==='Overdue' || (s==='Due soon' && p.dueDate===todayISO());
+  });
+  const dueTodos = todos.filter(t=>!t.done && t.dueDate===todayISO());
+  if(dueProjects.length){
+    showNotif((settings.trackerName||'Bloom') + ' — projects due', dueProjects.map(p=>p.name).join(', '));
+  }
+  if(dueTodos.length){
+    showNotif((settings.trackerName||'Bloom') + ' — tasks due today', dueTodos.map(t=>t.text).join(', '));
+  }
+}
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+
+// ---------- save / load ----------
+const LS_KEY = 'bloom-tracker-data';
+let saveTimer = null;
+function snapshot(){ return { projects, todos, notes, settings, projSeq, todoSeq, noteSeq }; }
+function applySnapshot(d){
+  projects = d.projects||[]; todos = d.todos||[]; notes = d.notes||[];
+  settings = d.settings || { trackerName: 'Bloom' };
+  projSeq = d.projSeq||0; todoSeq = d.todoSeq||0; noteSeq = d.noteSeq||0;
+}
+async function saveState(){
+  const data = JSON.stringify(snapshot());
+  if(typeof window.storage !== 'undefined'){
+    try{ await window.storage.set(LS_KEY, data, false); return; } catch(e){}
+  }
+  try{ localStorage.setItem(LS_KEY, data); } catch(e){}
+}
+function queueSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(saveState, 600); }
+async function loadState(){
+  if(typeof window.storage !== 'undefined'){
+    try{
+      const res = await window.storage.get(LS_KEY);
+      if(res && res.value){ applySnapshot(JSON.parse(res.value)); return; }
+    } catch(e){}
+  }
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ applySnapshot(JSON.parse(raw)); }
+  } catch(e){}
+}
+
+// ---------- init ----------
+function renderAll(){
+  renderProjectFilters();
+  renderProjects();
+  renderTodoFilters();
+  renderTodos();
+  renderCalendar();
+  applyBranding();
+  document.getElementById('set-name').value = settings.trackerName || 'Bloom';
+  updateNotifStatus();
+  queueSave();
+}
+(async ()=>{ await loadState(); renderAll(); checkDueNotifications(); })();
+</script>
+</body>
+</html>
